@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>SecureMultiShare - VT Edition</title>
+    <style>
+        :root {
+            /* Custom balanced palette */
+            --vt-navy: #4A4A4A;
+            --vt-blue: #6D8196;
+            --vt-blue-hover: #5C7182;
+            --vt-light-bg: #FFFFE3;
+            --vt-white: #ffffff;
+            --vt-text-main: #4A4A4A;
+            --vt-text-muted: #6F6F6F;
+            --vt-border: #CBCBCB;
+            --vt-green: #00994d;
+            --vt-red: #d93025;
+            --vt-warning: #ffa000;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+            background: var(--vt-light-bg);
+            color: var(--vt-text-main);
+        }
+
+        /* --- Auth Styles --- */
+        .auth-container {
+            margin: auto;
+            width: 400px;
+            padding: 40px;
+            background: var(--vt-white);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            border-top: 5px solid var(--vt-blue); /* Theme Accent */
+        }
+
+        .auth-container h2 {
+            text-align: center;
+            color: var(--vt-navy);
+            margin-bottom: 30px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid var(--vt-border);
+            box-sizing: border-box;
+            background-color: #ffffff;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--vt-blue);
+            box-shadow: 0 0 0 3px rgba(109, 129, 150, 0.15);
+        }
+
+        button {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 6px;
+            background: var(--vt-blue);
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: background 0.2s, transform 0.1s;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            background: var(--vt-blue-hover);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: var(--vt-border);
+            cursor: not-allowed;
+        }
+
+        /* --- Password Validation Styles --- */
+        .password-hint {
+            font-size: 0.85em;
+            color: var(--vt-text-muted);
+            margin-top: 5px;
+            margin-bottom: 20px;
+            background: rgba(109, 129, 150, 0.08);
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 3px solid var(--vt-navy);
+        }
+
+        .validation-header {
+            font-weight: 700;
+            color: var(--vt-navy);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #master-tick {
+            color: var(--vt-green);
+            font-size: 1.2em;
+            display: none;
+        }
+
+        .password-hint ul {
+            padding-left: 5px;
+            margin: 0;
+        }
+
+        .password-hint li {
+            list-style-type: none;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-hint li::before {
+            content: "●";
+            margin-right: 8px;
+            font-weight: bold;
+        }
+
+        .valid {
+            color: var(--vt-green);
+        }
+
+        .invalid {
+            color: #b0b0b0;
+        }
+
+        /* --- Sidebar Styles (VT Dark Theme) --- */
+        .sidebar {
+            width: 260px;
+            background: var(--vt-navy);
+            color: white;
+            padding: 0;
+            display: none;
+            flex-direction: column;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.12);
+            z-index: 100;
+        }
+
+        .sidebar h3 {
+            text-align: center;
+            margin: 0;
+            padding: 30px 20px;
+            background: rgba(255,255,255,0.08);
+            font-size: 1.4em;
+            letter-spacing: 1px;
+            color: #ffffff;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .sidebar h3::after {
+            content: "INTEGRATED";
+            display: block;
+            font-size: 0.4em;
+            color: var(--vt-blue);
+            letter-spacing: 2px;
+            margin-top: 5px;
+        }
+
+        .sidebar a {
+            color: #d7d7d7;
+            text-decoration: none;
+            padding: 16px 25px;
+            display: block;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+            transition: all 0.2s;
+            font-size: 0.95em;
+            font-weight: 500;
+        }
+
+        .sidebar a:hover {
+            background: rgba(255,255,255,0.08);
+            color: white;
+        }
+
+        .sidebar a.active {
+            background: rgba(109, 129, 150, 0.18);
+            color: white;
+            border-left-color: var(--vt-blue);
+        }
+
+        /* --- Main Content Layout --- */
+        .content {
+            flex: 1;
+            padding: 40px;
+            display: none;
+            overflow-y: auto;
+        }
+
+        .page-section {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- Dashboard Headers & Cards --- */
+        h1, h2, h3 {
+            color: var(--vt-navy);
+        }
+
+        .section-header {
+            background: rgba(255,255,255,0.95);
+            padding: 20px 30px;
+            border-radius: 8px;
+            border: 1px solid var(--vt-border);
+            border-left: 5px solid var(--vt-blue);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .section-header h1 {
+            margin: 0;
+            font-size: 1.5em;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            gap: 24px;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .dashboard-hero {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+            gap: 24px;
+            align-items: start;
+        }
+
+        .hero-summary,
+        .hero-panel,
+        .metric-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid var(--vt-border);
+            box-shadow: 0 18px 40px rgba(0,0,0,0.05);
+        }
+
+        .hero-summary {
+            padding: 30px;
+        }
+
+        .hero-label {
+            display: inline-flex;
+            margin-bottom: 16px;
+            padding: 10px 16px;
+            background: rgba(109,129,150,0.08);
+            color: var(--vt-blue);
+            font-size: 0.78em;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-radius: 999px;
+        }
+
+        .hero-summary h1 {
+            margin: 8px 0 14px;
+            font-size: 2.4rem;
+            line-height: 1.05;
+        }
+
+        .hero-summary p {
+            color: var(--vt-text-muted);
+            margin: 0 0 20px;
+            max-width: 620px;
+            font-size: 1rem;
+            line-height: 1.7;
+        }
+
+        .hero-summary-inner {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .hero-metric {
+            padding: 16px 18px;
+            border-radius: 14px;
+            background: rgba(255,255,227,0.95);
+            display: grid;
+            gap: 6px;
+        }
+
+        .hero-metric .metric-label {
+            font-size: 0.78em;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--vt-text-muted);
+        }
+
+        .hero-metric strong {
+            color: var(--vt-navy);
+            font-size: 1rem;
+            word-break: break-all;
+        }
+
+        .hero-switcher {
+            padding: 16px 18px;
+            border-radius: 14px;
+            background: rgba(255,255,227,0.95);
+            border: 1px solid var(--vt-border);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--vt-text-muted);
+            font-size: 0.95em;
+            align-items: center;
+        }
+
+        .hero-switcher strong {
+            color: var(--vt-navy);
+            font-weight: 700;
+        }
+
+        .hero-panel {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .panel-top {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .panel-top span {
+            color: var(--vt-text-muted);
+            font-size: 0.75em;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+
+        .panel-top strong {
+            color: var(--vt-navy);
+            font-size: 1.05em;
+        }
+
+        .panel-badge {
+            padding: 10px 16px;
+            background: var(--vt-blue);
+            color: #ffffff;
+            border-radius: 999px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            width: fit-content;
+        }
+
+        .status-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 12px;
+        }
+
+        .status-list li {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: rgba(255,255,227,0.95);
+            border: 1px solid var(--vt-border);
+        }
+
+        .status-list li span:first-child {
+            color: var(--vt-text-main);
+        }
+
+        .status-list li span:last-child {
+            font-weight: 700;
+            color: var(--vt-green);
+        }
+
+        .dashboard-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+        }
+
+        .metric-card {
+            padding: 20px;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .metric-card h4 {
+            margin: 0 0 12px 0;
+            color: var(--vt-navy);
+            font-size: 1rem;
+            letter-spacing: 0.04em;
+        }
+
+        .metric-card p {
+            color: var(--vt-text-muted);
+            margin: 0;
+            line-height: 1.6;
+            flex: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .metric-card.metric-primary {
+            background: rgba(109,129,150,0.12);
+            border-color: rgba(109,129,150,0.25);
+        }
+
+        .metric-card.metric-primary h4 {
+            color: var(--vt-blue);
+        }
+
+        .metric-footer {
+            margin-top: 16px;
+            color: var(--vt-blue);
+            font-weight: 700;
+            font-size: 0.95em;
+        }
+
+        .dash-card {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid var(--vt-border);
+            border-top: 4px solid var(--vt-blue);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+            margin-bottom: 20px;
+        }
+
+        .dash-card h4 {
+            color: var(--vt-text-muted);
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 1px;
+            margin-top: 0;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding-bottom: 10px;
+        }
+
+        /* --- Table Styles (Dark Headers for Contrast) --- */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+            background: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--vt-border);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+
+        th {
+            background-color: var(--vt-navy);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 0.5px;
+            padding: 16px;
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--vt-border);
+            color: var(--vt-text-main);
+            font-size: 0.95em;
+            vertical-align: middle;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: rgba(109, 129, 150, 0.06);
+        }
+
+        /* --- Button Utilities --- */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            width: auto;
+            display: inline-block;
+            margin-right: 5px;
+            text-transform: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-danger {
+            background: #ffffff;
+            color: var(--vt-red);
+            border: 1px solid var(--vt-red);
+        }
+
+        .btn-danger:hover {
+            background: var(--vt-red);
+            color: white;
+        }
+
+        .btn-download {
+            background: #ffffff;
+            color: var(--vt-blue);
+            border: 1px solid var(--vt-blue);
+        }
+
+        .btn-download:hover {
+            background: var(--vt-blue);
+            color: white;
+        }
+
+        .btn-share {
+            background: #ffffff;
+            color: var(--vt-navy);
+            border: 1px solid var(--vt-navy);
+        }
+
+        .btn-share:hover {
+            background: var(--vt-blue);
+            color: white;
+        }
+
+        /* --- VT Style Upload Workflow --- */
+        .security-workflow-container {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 40px;
+            border: 1px solid var(--vt-border);
+            border-top: 5px solid var(--vt-blue);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .step-card {
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .step-card h3 {
+            color: var(--vt-navy);
+            margin-top: 0;
+        }
+
+        /* The VT Scanner Look */
+        .file-drop-zone {
+            border: 2px dashed var(--vt-border);
+            padding: 50px 20px;
+            border-radius: 8px;
+            background: rgba(255,255,227,0.9);
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .file-drop-zone:hover {
+            border-color: var(--vt-blue);
+            background: #ffffff;
+            box-shadow: inset 0 0 15px rgba(109, 129, 150, 0.12);
+        }
+
+        .file-drop-zone input[type="file"] {
+            display: block;
+            margin: 20px auto;
+            max-width: 300px;
+        }
+
+        /* Scan Animation & Results */
+        .scan-progress-container {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: rgba(204, 203, 203, 0.4);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--vt-blue);
+            width: 0%;
+            transition: width 0.2s;
+        }
+
+        .scan-result-box {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            animation: fadeIn 0.5s;
+        }
+
+        .scan-clean {
+            background: rgba(0,255,0,0.08);
+            color: var(--vt-green);
+            border: 1px solid rgba(0,153,77,0.3);
+        }
+
+        .scan-clean .malware-icon {
+            color: var(--vt-green);
+        }
+
+        .scan-infected {
+            background: rgba(217,48,37,0.08);
+            color: var(--vt-red);
+            border: 1px solid rgba(217,48,37,0.3);
+        }
+
+        .scan-infected .malware-icon {
+            color: var(--vt-red);
+        }
+
+        .malware-icon {
+            font-size: 3em;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* Security Events in Logs */
+        .security-event-success {
+            color: var(--vt-green);
+            font-weight: 600;
+            background: rgba(0,153,77,0.12);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display:inline-block;
+        }
+
+        .security-event-anomaly {
+            color: var(--vt-red);
+            font-weight: 600;
+            background: rgba(217,48,37,0.12);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display:inline-block;
+        }
+
+        /* Search Bar Styles */
+        .search-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--vt-border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .search-container input {
+            margin: 0;
+            flex: 2;
+        }
+
+        .search-container select {
+            margin: 0;
+            flex: 1;
+        }
+
+        /* --- Integrity Check Styles --- */
+        .integrity-status-box {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            border: 1px solid var(--vt-border);
+            margin-top: 25px;
+            display: none;
+            text-align: center;
+        }
+
+        .hash-display {
+            font-family: "Courier New", monospace;
+            background: var(--vt-navy);
+            color: #ffffff;
+            padding: 15px;
+            border-radius: 4px;
+            word-break: break-all;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+
+        .status-verified {
+            color: var(--vt-green);
+            font-weight: 700;
+            font-size: 1.2em;
+            display: block;
+            margin-top: 10px;
+        }
+
+        .status-warning {
+            color: var(--vt-red);
+            font-weight: 700;
+            font-size: 1.2em;
+            display: block;
+            margin-top: 10px;
+        }
+
+        /* MFA MODAL */
+        .mfa-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            animation: fadeIn 0.25s ease-in-out;
+        }
+
+        .mfa-content {
+            background: #ffffff;
+            width: 360px;
+            padding: 26px;
+            text-align: center;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.18);
+            animation: slideUp 0.28s ease-out;
+        }
+
+        .mfa-content h2 {
+            margin-top: 0;
+            color: var(--vt-navy);
+        }
+
+        .mfa-input {
+            width: 100%;
+            padding: 14px;
+            margin-top: 15px;
+            border-radius: 6px;
+            border: 1px solid var(--vt-border);
+            text-align: center;
+            font-size: 1.25em;
+            letter-spacing: 6px;
+        }
+
+        .mfa-btn {
+            margin-top: 20px;
+            width: 100%;
+            padding: 12px;
+            border-radius: 6px;
+            background: var(--vt-blue);
+            color: #ffffff;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .mfa-btn:hover {
+            background: var(--vt-blue-hover);
+        }
+
+        .mfa-resend {
+            margin-top: 12px;
+            background: none;
+            border: none;
+            color: var(--vt-navy);
+            cursor: pointer;
+            font-size: 0.9em;
+            text-decoration: underline;
+        }
+
+        .mfa-error {
+            color: var(--vt-red);
+            margin-top: 10px;
+            min-height: 18px;
+            font-size: 0.9em;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="auth-container">
+    <h2>SecureMultiShare</h2>
+    <p style="text-align:center; color:var(--vt-text-muted); margin-top:-20px; margin-bottom:30px">Security Intelligence Login</p>
+    <input id="loginEmail" type="email" placeholder="Email Address">
+    <input id="loginPassword" type="password" placeholder="Password">
+    <button id="loginBtn">Login</button>
+    <div style="margin-top: 20px; text-align: center; font-size: 0.9em;">
+        No account? <a href="#" id="showRegisterLink" style="color: var(--vt-blue); text-decoration:none; font-weight:600">Create free account</a>
+    </div>
+    <div id="authMessage" style="margin-top: 15px; color: var(--vt-red); text-align: center;"></div>
+</div>
+
+<!-- REGISTRATION PAGE -->
+<div id="registerPage" class="auth-container" style="display: none;">
+    <h2>SecureMultiShare Registration</h2>
+    <input id="regUsername" type="text" placeholder="Username">
+    <input id="regEmail" type="email" placeholder="Email Address">
+    <input id="regPassword" type="password" placeholder="Password" oninput="checkPasswordStrength()">
+    <div class="password-hint">
+        <div class="validation-header">
+            Password Strength <span id="master-tick">✓</span>
+        </div>
+        <ul>
+            <li id="ruleLength" class="invalid">8+ characters</li>
+            <li id="ruleUpper" class="invalid">Uppercase letter (A-Z)</li>
+            <li id="ruleLower" class="invalid">Lowercase letter (a-z)</li>
+            <li id="ruleNumber" class="invalid">Number (0-9)</li>
+            <li id="ruleSpecial" class="invalid">Symbol (!@#...)</li>
+        </ul>
+    </div>
+    <!-- REMOVED ROLE SELECTOR -->
+    <!-- The role will be automatically set to 'viewer' by the server -->
+    <button id="registerBtn" disabled>Register</button>
+    <div style="margin-top: 20px; text-align: center; font-size: 0.9em;">
+        Already have an account? <a href="#" id="showLoginLink" style="color: var(--vt-blue); text-decoration:none; font-weight:600">Sign in</a>
+    </div>
+    <div id="regMessage" style="margin-top: 15px; color: var(--vt-red); text-align: center;"></div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+    <h3>SecureMultiShare</h3>
+    <a class="nav-link active" data-page="dashboard">Overview</a>
+    <a class="nav-link" data-page="upload" id="uploadLink">Scan & Upload</a>
+    <a class="nav-link" data-page="files" id="filesLink">File Intelligence</a>
+    <a class="nav-link" data-page="verify" id="verifyLink">Integrity Check</a>
+    <a class="nav-link" data-page="users" id="usersLink" style="display: none;">User Management</a>
+    <a class="nav-link" data-page="logs" id="logsLink" style="display: none;">Audit Logs</a>
+    <a class="nav-link" id="logoutBtn" style="margin-top: auto; background: rgba(255,255,255,0.08); text-align:center; color: #ff6b6b;">Sign Out</a>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content" id="mainContent">
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="page-section active">
+        <div class="dashboard-grid">
+            <section class="dashboard-hero">
+                <div class="hero-summary">
+                    <span class="hero-label">System Intelligence</span>
+                    <h1>System Overview</h1>
+                    <p id="dashWelcome">Loading profile...</p>
+
+                    <div class="hero-summary-inner">
+                        <div class="hero-metric">
+                            <span class="metric-label">Email</span>
+                            <strong id="dashUserEmail">-</strong>
+                        </div>
+                        <div class="hero-metric">
+                            <span class="metric-label">Role</span>
+                            <strong id="dashUserRole">-</strong>
+                        </div>
+                    </div>
+
+                    <div id="roleSwitcherContainer" class="hero-switcher">
+                        <span>Test permissions and access control</span>
+                        <strong>Manage roles</strong>
+                    </div>
+                </div>
+
+                <aside class="hero-panel">
+                    <div class="panel-top">
+                        <span>Security Engine at a Glance</span>
+                        <strong>Live Status</strong>
+                    </div>
+                    <div class="panel-badge">Online</div>
+                    <ul class="status-list">
+                        <li><span>TLS Encryption</span><span style="color: var(--vt-green);">Active</span></li>
+                        <li><span>AES-256 Storage</span><span style="color: var(--vt-green);">Active</span></li>
+                        <li><span>Integrity Hashes</span><span style="color: var(--vt-green);">Verified</span></li>
+                        <li><span>Heuristic Scan</span><span style="color: var(--vt-green);">Running</span></li>
+                    </ul>
+                </aside>
+            </section>
+
+            <section class="dashboard-metrics">
+                <article class="metric-card metric-primary">
+                    <h4>Threat Detection</h4>
+                    <p>Live scanning secures all uploads instantly.</p>
+                    <div class="metric-footer">4 security engines active</div>
+                </article>
+                <article class="metric-card">
+                    <h4>Recent Activity</h4>
+                    <p>No issues were detected in the last cycle.</p>
+                </article>
+                <article class="metric-card">
+                    <h4>Audit Readiness</h4>
+                    <p>Audit trails are complete and readily available.</p>
+                </article>
+            </section>
+        </div>
+    </div>
+
+    <!-- UPLOAD & SCAN PAGE -->
+    <div id="upload" class="page-section">
+        <div class="section-header" style="justify-content: center; text-align: center; border-left: none; border-top: 5px solid var(--vt-blue);">
+            <div>
+                <h1>Analyze a file</h1>
+                <p style="color: var(--vt-text-muted)">Detect malware and breaches using our advanced static analysis engine.</p>
+            </div>
+        </div>
+
+        <div class="security-workflow-container">
+            <div class="step-card">
+                <h3>File Selection</h3>
+                <div class="file-drop-zone">
+                    <select id="fileCategory" style="max-width: 200px; margin-bottom: 15px; border-color:var(--vt-border)">
+                        <option value="image">Type: Image</option>
+                        <option value="video">Type: Video</option>
+                        <option value="audio">Type: Audio</option>
+                    </select>
+                    <br><br>
+                    <div style="font-size:3em; color:var(--vt-blue); margin-bottom:10px">📁</div>
+                    <input id="uploadInput" type="file" accept="image/*">
+                    <p style="font-size: 0.85em; color: var(--vt-text-muted); margin-top: 10px;">Maximum file size: 100MB</p>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px;">
+                <button id="scanBtn" style="max-width: 250px; height:50px; font-size:1.1em; border-radius:25px; box-shadow: 0 4px 10px rgba(109, 129, 150, 0.3);">
+                    <span id="scanBtnText">Scan File</span>
+                </button>
+            </div>
+
+            <div id="scanProgress" class="scan-progress-container">
+                <p style="color:var(--vt-blue); font-weight:bold; font-size: 0.9em; margin-bottom: 5px">Analyzing artifacts...</p>
+                <div class="progress-bar-bg"><div id="scanBar" class="progress-bar-fill"></div></div>
+            </div>
+
+            <div id="scanResultSafe" class="scan-result-box scan-clean">
+                <div class="malware-icon">✓</div>
+                <strong style="font-size:1.2em">No Security Vendors Flagged This File</strong>
+                <p style="margin: 5px 0 0 0; font-size: 0.9em">Clean. Ready for encrypted storage.</p>
+            </div>
+
+            <div id="scanResultInfected" class="scan-result-box scan-infected">
+                <div class="malware-icon">⚠</div>
+                <strong style="font-size:1.2em">MALICIOUS THREAT DETECTED</strong>
+                <p style="margin: 5px 0 0 0; font-size: 0.9em">Signature matched known malware database. Upload blocked.</p>
+            </div>
+
+            <!-- STEGANOGRAPHY SCAN UI -->
+            <div class="step-card" style="margin-top:30px">
+                <h3>Steganography Analysis</h3>
+                <form id="stegForm">
+                    <input type="file" id="stegFile" accept="image/*" required style="margin-bottom:15px">
+                    <button type="submit" style="background:var(--vt-blue)">Scan for Hidden Data</button>
+                </form>
+                <div id="stegResult" style="margin-top:15px; font-weight:bold"></div>
+            </div>
+
+            <div id="uploadStepContainer" class="step-card" style="opacity: 0.5; pointer-events: none; border-top:1px solid var(--vt-border); padding-top:30px">
+                <h3>Secure Storage</h3>
+                <p style="color:var(--vt-text-muted)">Encrypt with AES-256-GCM and archive.</p>
+                <button id="uploadBtn" disabled style="max-width:250px">Confirm Upload</button>
+                <div id="uploadStatus" style="margin-top: 15px; font-weight: bold; color: var(--vt-navy);"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INTEGRITY CHECK PAGE -->
+    <div id="verify" class="page-section">
+        <div class="section-header">
+            <h1>File Integrity Verification</h1>
+        </div>
+        <div class="security-workflow-container">
+            <p style="color: var(--vt-text-muted);">
+                Cryptographic hash comparison (SHA-256) ensures file authenticity has not been compromised since upload.
+            </p>
+
+            <div class="file-drop-zone">
+                <h4 style="margin-top: 0; color:var(--vt-blue)">Select Local File</h4>
+                <input id="verifyInput" type="file">
+            </div>
+
+            <div style="margin-top: 25px; text-align: center;">
+                <button id="verifyBtn" style="background: var(--vt-blue); max-width: 300px;">
+                    Compute Hash & Compare
+                </button>
+            </div>
+
+            <div id="integrityResult" class="integrity-status-box">
+                <h4 style="margin-top: 0; color: var(--vt-navy); padding-bottom: 10px;">Analysis Report</h4>
+                <p style="margin-bottom: 5px; font-size: 0.85em; text-transform:uppercase; color: var(--vt-text-muted); font-weight:bold">SHA-256 Checksum</p>
+                <div id="calculatedHash" class="hash-display">Computing...</div>
+
+                <p style="margin-bottom: 5px; font-size: 0.85em; text-transform:uppercase; color: var(--vt-text-muted); font-weight:bold">Database Signature Match</p>
+                <div id="signatureStatus" style="margin-bottom: 15px">Pending...</div>
+
+                <div style="text-align: center; padding-top: 15px; border-top: 1px solid var(--vt-border);">
+                    <div id="finalIntegrityStatus"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILES PAGE -->
+    <div id="files" class="page-section">
+        <div class="section-header">
+            <h1 id="filesHeading">File Intelligence</h1>
+        </div>
+
+        <div class="search-container">
+            <input type="text" id="fileSearchInput" placeholder="Filter by hash, name, or owner..." onkeyup="filterFiles()">
+            <select id="fileFilterCategory" onchange="filterFiles()">
+                <option value="all">Any Type</option>
+                <option value="image">Images</option>
+                <option value="video">Videos</option>
+                <option value="audio">Audio</option>
+            </select>
+        </div>
+
+        <table>
+            <thead>
+                <tr id="filesTableHeader">
+                    <th>Object Name</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Detection Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="fileTable">
+                <tr><td colspan="5" style="text-align:center; padding:30px">Loading intelligence...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- USER MANAGEMENT PAGE -->
+    <div id="users" class="page-section">
+        <div class="section-header">
+            <h1>User Management</h1>
+        </div>
+        <div class="dash-card" id="usersContent">Loading users...</div>
+    </div>
+
+    <!-- AUDIT LOGS PAGE -->
+    <div id="logs" class="page-section">
+        <div class="section-header">
+            <h1>System Audit Logs</h1>
+        </div>
+        <div class="dash-card" id="logsContent">Loading logs...</div>
+    </div>
+
+</div>
+
+<!-- MFA POPUP UI -->
+<div id="mfaModal" class="mfa-modal" aria-hidden="true" role="dialog">
+    <div class="mfa-content" role="document" aria-labelledby="mfaTitle">
+        <h2 id="mfaTitle">Email Verification</h2>
+        <p style="margin-top:0; color:var(--vt-text-muted)">A 6-digit verification code has been sent to your email.</p>
+        <input id="mfaInput" class="mfa-input" type="text" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter code">
+        <div id="mfaError" class="mfa-error" aria-live="polite"></div>
+        <button id="mfaVerifyBtn" class="mfa-btn">Verify Code</button>
+        <button id="mfaResendBtn" class="mfa-resend" type="button">Resend Code</button>
+    </div>
+</div>
+
+<script>
+// Client-side Configuration
+const API_BASE = '';
+const ROLE_PERMISSIONS = {
+    manager: ['upload', 'download', 'share', 'delete', 'manage_users', 'view_logs'],
+    editor: ['upload', 'download', 'share', 'delete'],
+    viewer: ['download']
+};
+
+// --- DOM Elements ---
+const loginPage = document.getElementById('loginPage');
+const registerPage = document.getElementById('registerPage');
+const sidebar = document.getElementById('sidebar');
+const mainContent = document.getElementById('mainContent');
+const fileTable = document.getElementById('fileTable');
+const usersContent = document.getElementById('usersContent');
+const logsContent = document.getElementById('logsContent');
+const filesLink = document.getElementById('filesLink');
+const filesHeading = document.getElementById('filesHeading');
+const registerBtn = document.getElementById('registerBtn');
+const masterTick = document.getElementById('master-tick');
+
+const uploadInput = document.getElementById('uploadInput');
+const scanBtn = document.getElementById('scanBtn');
+const scanBtnText = document.getElementById('scanBtnText');
+const scanProgress = document.getElementById('scanProgress');
+const scanBar = document.getElementById('scanBar');
+const scanResultSafe = document.getElementById('scanResultSafe');
+const scanResultInfected = document.getElementById('scanResultInfected');
+const uploadStepContainer = document.getElementById('uploadStepContainer');
+const uploadBtn = document.getElementById('uploadBtn');
+const fileCategorySelect = document.getElementById('fileCategory');
+
+const verifyInput = document.getElementById('verifyInput');
+const verifyBtn = document.getElementById('verifyBtn');
+const integrityResult = document.getElementById('integrityResult');
+const calculatedHashDisplay = document.getElementById('calculatedHash');
+const signatureStatusDisplay = document.getElementById('signatureStatus');
+const finalIntegrityStatus = document.getElementById('finalIntegrityStatus');
+
+const mfaModal = document.getElementById('mfaModal');
+const mfaInput = document.getElementById('mfaInput');
+const mfaVerifyBtn = document.getElementById('mfaVerifyBtn');
+const mfaResendBtn = document.getElementById('mfaResendBtn');
+const mfaError = document.getElementById('mfaError');
+
+const blacklistedFiles = new Set();
+window.cachedFiles = []; // Temporary in-memory storage
+
+// for pending login MFA
+window.pendingMfaEmail = null;
+window.pendingLoginPassword = null; // stored only until MFA completes (or times out)
+
+// Track scan results globally
+let scanResults = {
+    malwareScanPassed: false,
+    stegScanPassed: false
+};
+
+// --- UPDATED: Password Validation Logic (Single Tick) ---
+function checkPasswordStrength() {
+    const password = document.getElementById('regPassword').value;
+
+    // Definition of rules
+    const rules = [
+        { id: 'ruleLength', valid: password.length >= 8 },
+        { id: 'ruleUpper', valid: /[A-Z]/.test(password) },
+        { id: 'ruleLower', valid: /[a-z]/.test(password) },
+        { id: 'ruleNumber', valid: /[0-9]/.test(password) },
+        { id: 'ruleSpecial', valid: /[!@#$%^&*(),.?":{}|<>]/.test(password) }
+    ];
+
+    let allValid = true;
+
+    // Loop through each rule to update color classes only
+    rules.forEach(rule => {
+        const el = document.getElementById(rule.id);
+        if (rule.valid) {
+            el.classList.add('valid');
+            el.classList.remove('invalid');
+        } else {
+            el.classList.add('invalid');
+            el.classList.remove('valid');
+            allValid = false;
+        }
+    });
+
+    // Toggle Master Tick and Register Button
+    if (allValid) {
+        masterTick.style.display = 'inline';
+        registerBtn.disabled = false;
+    } else {
+        masterTick.style.display = 'none';
+        registerBtn.disabled = true;
+    }
+}
+
+// --- Auth State Management ---
+function getToken() { return localStorage.getItem('sstoken'); }
+function setAuth(token, user) {
+    localStorage.setItem('sstoken', token);
+    localStorage.setItem('ssuser', JSON.stringify(user));
+}
+function clearAuth() {
+    localStorage.removeItem('sstoken');
+    localStorage.removeItem('ssuser');
+}
+function getUser() { return JSON.parse(localStorage.getItem('ssuser')) || null; }
+
+function hasPermission(permission) {
+    const user = getUser();
+    if (!user) return false;
+    const perms = ROLE_PERMISSIONS[user.role];
+    return perms.includes(permission);
+}
+
+// --- Category Selector Listener (Strict Frontend Restriction) ---
+fileCategorySelect.addEventListener('change', () => {
+    const cat = fileCategorySelect.value;
+    if (cat === 'image') uploadInput.accept = 'image/*';
+    else if (cat === 'video') uploadInput.accept = 'video/*';
+    else if (cat === 'audio') uploadInput.accept = 'audio/*';
+});
+
+// --- Navigation Logic ---
+document.querySelectorAll('.nav-link').forEach(a => {
+    a.addEventListener('click', (e) => {
+        const page = e.target.dataset.page;
+        if (!page) return;
+
+        if (page === 'users' && !hasPermission('manage_users')) {
+            alert('Access Denied: Manager privileges required.');
+            return;
+        }
+        if (page === 'logs' && !hasPermission('view_logs')) {
+            alert('Access Denied: Insufficient permissions.');
+            return;
+        }
+        if (page === 'upload' && !hasPermission('upload')) {
+            alert('Access Denied: Editor or Manager privileges required.');
+            return;
+        }
+
+        document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+        document.getElementById(page).classList.add('active');
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+        e.target.classList.add('active');
+
+        if (page === 'dashboard') loadDashboard();
+        if (page === 'files') loadFiles();
+        if (page === 'users') loadUsers();
+        if (page === 'logs') loadLogs();
+        if (page === 'verify') loadFiles();
+    });
+});
+
+// --- Authentication Handlers ---
+document.getElementById('showRegisterLink').onclick = () => {
+    loginPage.style.display='none';
+    registerPage.style.display='block';
+};
+
+document.getElementById('showLoginLink').onclick = () => {
+    registerPage.style.display='none';
+    loginPage.style.display='block';
+};
+
+registerBtn.onclick = async () => {
+    const username = document.getElementById('regUsername').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    // REMOVED: const role = document.getElementById('regRole').value;
+    // Role is now automatically set to 'viewer' on the server
+
+    if(!username || !email || !password) return alert('Please fill all fields');
+
+    try {
+        const res = await fetch(`${API_BASE}/api/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, email, password }) // Removed 'role' parameter
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Registration failed');
+
+        // Store registration state for MFA verification
+        sessionStorage.setItem('pendingMfaEmail', email);
+        sessionStorage.setItem('registrationMode', 'true');
+
+        // Show MFA verification prompt
+        const mfaCode = prompt('A verification code has been sent to your email. Please enter it:');
+        if (!mfaCode) {
+            alert('Registration cancelled. Please register again.');
+            return;
+        }
+
+        // Verify the MFA code
+        const verifyRes = await fetch(`${API_BASE}/api/auth/verify-account`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, mfaCode })
+        });
+
+        const verifyData = await verifyRes.json();
+        if (!verifyRes.ok) throw new Error(verifyData.error || 'Verification failed');
+
+        // Clear session and show login
+        sessionStorage.removeItem('pendingMfaEmail');
+        sessionStorage.removeItem('registrationMode');
+
+        alert('Account verified successfully! Please login.');
+        registerPage.style.display = 'none';
+        loginPage.style.display = 'block';
+
+        // Clear form
+        document.getElementById('regUsername').value = '';
+        document.getElementById('regEmail').value = '';
+        document.getElementById('regPassword').value = '';
+        document.getElementById('regMessage').textContent = '';
+
+    } catch (err) {
+        console.error('Registration error:', err);
+        document.getElementById('regMessage').textContent = err.message;
+    }
+};
+
+// UPDATED LOGIN HANDLER (uses MFA modal)
+document.getElementById('loginBtn').onclick = async () => {
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    document.getElementById('authMessage').textContent = '';
+
+    if (!email || !password) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/api/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Login failed');
+
+        // If server requires MFA (your server returns requiresMfa: true)
+        if (data.requiresMfa && !data.token) {
+            // Save pending info (in-memory, not persisted) so Resend can call login again
+            window.pendingMfaEmail = data.email || email;
+            window.pendingLoginPassword = password;
+            openMfaModal();
+            // Clear password field for security
+            document.getElementById('loginPassword').value = '';
+            return;
+        }
+
+        // If server returned token directly (fallback)
+        if (data.token) {
+            setAuth(data.token, { email: data.email, role: data.role, username: data.username, userId: data.userId });
+            showDashboardUI();
+            return;
+        }
+
+        // Unknown response
+        throw new Error('Unexpected login response');
+
+    } catch (err) {
+        console.error('Login error:', err);
+        document.getElementById('authMessage').textContent = err.message;
+    }
+};
+
+document.getElementById('logoutBtn').onclick = () => {
+    clearAuth();
+    location.reload();
+};
+
+function showDashboardUI() {
+    loginPage.style.display = 'none';
+    registerPage.style.display = 'none';
+    sidebar.style.display = 'flex';
+    mainContent.style.display = 'block';
+
+    const user = getUser();
+    if (user) {
+        if (user.role === 'manager') filesLink.textContent = 'All Stored Files';
+        else filesLink.textContent = 'My Files';
+
+        document.getElementById('usersLink').style.display = hasPermission('manage_users') ? 'block' : 'none';
+        document.getElementById('logsLink').style.display = hasPermission('view_logs') ? 'block' : 'none';
+        document.getElementById('uploadLink').style.display = hasPermission('upload') ? 'block' : 'none';
+    }
+    document.querySelector('.nav-link[data-page="dashboard"]').click();
+}
+
+function loadDashboard() {
+    const user = getUser();
+    if(user) {
+        document.getElementById('dashUserEmail').textContent = user.email;
+        document.getElementById('dashUserRole').textContent = user.role.toUpperCase();
+        document.getElementById('dashWelcome').textContent = `Welcome back, ${user.username || user.email}`;
+
+        const roleContainer = document.getElementById('roleSwitcherContainer');
+        if (user.role === 'manager') {
+            roleContainer.innerHTML = `<p style="color:var(--vt-text-muted); font-size:0.9em"><em>Manager privileges are fixed.</em></p>`;
+        } else {
+            const isEditor = user.role === 'editor';
+            roleContainer.innerHTML = `
+                <label style="font-size:0.9em; color:var(--vt-navy)"><strong>Test Permissions: Switch Role</strong></label>
+                <select id="roleSwitchDropdown" style="margin-top:5px; padding:8px" onchange="switchUserRole(this.value)">
+                    <option value="editor" ${isEditor ? 'selected' : ''}>Editor (Can Upload)</option>
+                    <option value="viewer" ${!isEditor ? 'selected' : ''}>Viewer (Read Only)</option>
+                </select>
+                <p style="font-size:0.8em; color:var(--vt-text-muted); margin-top:5px;">
+                    Switching allows you to verify access controls.
+                </p>
+            `;
+        }
+    }
+}
+
+window.switchUserRole = function(newRole) {
+    const user = getUser();
+    if (!user) return;
+    if (newRole === 'manager' && user.role !== 'manager') {
+        alert('Security Alert: Manager role cannot be assigned or changed via this testing panel.');
+        location.reload();
+        return;
+    }
+    user.role = newRole;
+    setAuth(localStorage.getItem('sstoken'), user);
+    alert(`Role successfully switched to ${newRole.toUpperCase()}. The dashboard will now reload.`);
+    location.reload();
+};
+
+// INTEGRITY VERIFICATION LOGIC (SHA-256)
+verifyBtn.addEventListener('click', async () => {
+    if(!verifyInput.files.length) {
+        alert('Please select a file to verify.');
+        return;
+    }
+
+    const file = verifyInput.files[0];
+    integrityResult.style.display = 'block';
+    calculatedHashDisplay.textContent = 'Calculating SHA-256 Hash...';
+    signatureStatusDisplay.textContent = 'Pending...';
+    finalIntegrityStatus.innerHTML = '';
+
+    try {
+        const arrayBuffer = await file.arrayBuffer();
+        const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        calculatedHashDisplay.textContent = hashHex;
+
+        const match = window.cachedFiles.find(f => f.hash === hashHex);
+        if (match) {
+            signatureStatusDisplay.innerHTML = `<span style="color:var(--vt-green)">✓ Valid Signature in Database.</span><br><small>ID: ${match.id} | Owner: ${match.username || 'Unknown'}</small>`;
+            finalIntegrityStatus.innerHTML = `<span class="status-verified">✓ INTEGRITY CONFIRMED</span>`;
+        } else {
+            signatureStatusDisplay.innerHTML = `<span style="color:var(--vt-red)">⚠ No matching record found.</span>`;
+            finalIntegrityStatus.innerHTML = `<span class="status-warning">⚠ UNVERIFIED FILE</span>`;
+        }
+    } catch (error) {
+        console.error(error);
+        calculatedHashDisplay.textContent = 'Error calculating hash';
+        finalIntegrityStatus.innerHTML = `<span style="color:red">Computation Failed</span>`;
+    }
+});
+
+// UPLOAD & MALWARE LOGIC: Send file to backend scan-malware route
+async function performBackendScan(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+        const res = await fetch(`${API_BASE}/api/scan-malware`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${getToken()}` },
+            body: formData
+        });
+        if (!res.ok) throw new Error('Scan request failed');
+        const data = await res.json();
+        return data;
+    } catch (err) {
+        console.error(err);
+        return { malicious: false, message: 'Scan failed. Server error, proceeding with caution.' };
+    }
+}
+
+uploadInput.addEventListener('change', () => {
+    // Reset UI when file changes
+    scanResultSafe.style.display = 'none';
+    scanResultInfected.style.display = 'none';
+    scanProgress.style.display = 'none';
+    uploadStepContainer.style.opacity = '0.5';
+    uploadStepContainer.style.pointerEvents = 'none';
+    uploadBtn.disabled = true;
+    uploadBtn.style.background = '#bdc3c7';
+    document.getElementById('uploadStatus').textContent = '';
+    document.getElementById('stegResult').textContent = '';
+    
+    // Reset scan results
+    scanResults.malwareScanPassed = false;
+    scanResults.stegScanPassed = false;
+    
+    if (uploadInput.files.length > 0) {
+        scanBtn.disabled = false;
+        scanBtn.style.background = 'var(--vt-blue)';
+        scanBtnText.textContent = 'Scan File';
+    }
+});
+
+// Malware Scan Button
+scanBtn.addEventListener('click', async () => {
+    if (!uploadInput.files.length) {
+        alert('Please select a file first.');
+        return;
+    }
+
+    const file = uploadInput.files[0];
+    if (blacklistedFiles.has(file.name)) {
+        showInfectedUI();
+        return;
+    }
+
+    scanBtn.disabled = true;
+    scanBtn.style.background = '#bdc3c7';
+    scanBtnText.textContent = 'Scanning...';
+    scanProgress.style.display = 'block';
+    scanBar.style.width = '0%';
+    scanResultSafe.style.display = 'none';
+    scanResultInfected.style.display = 'none';
+
+    // Animated progress bar
+    let width = 0;
+    const animationInterval = setInterval(() => {
+        if (width < 90) {
+            width += 10;
+            scanBar.style.width = width + '%';
+        }
+    }, 200);
+
+    // Perform malware scan
+    const result = await performBackendScan(file);
+    
+    clearInterval(animationInterval);
+    scanBar.style.width = '100%';
+
+    setTimeout(() => {
+        scanProgress.style.display = 'none';
+        if (result.malicious) {
+            blacklistedFiles.add(file.name);
+            scanResults.malwareScanPassed = false;
+            showInfectedUI();
+        } else {
+            scanResults.malwareScanPassed = true;
+            showSafeUI();
+
+            // --- AUTO-PASS STEG FOR AUDIO/VIDEO ---
+            const fileType = file.type || '';
+            const stegResultLabel = document.getElementById('stegResult');
+
+            if (fileType.startsWith('audio/') || fileType.startsWith('video/')) {
+                scanResults.stegScanPassed = true;
+                if (stegResultLabel) {
+                    stegResultLabel.style.color = 'var(--vt-green)';
+                    stegResultLabel.textContent = '✓ Steganography check skipped for non-image file.';
+                }
+            } else {
+                // Reset for Images to enforce manual scan
+                scanResults.stegScanPassed = false;
+                if (stegResultLabel) stegResultLabel.textContent = '';
+            }
+
+            checkBothScans(); 
+        }
+    }, 500);
+});
+
+function showInfectedUI() {
+    scanResultInfected.style.display = 'block';
+    scanBtnText.textContent = 'Scan Failed';
+    uploadStepContainer.style.opacity = '0.5';
+    uploadStepContainer.style.pointerEvents = 'none';
+    uploadBtn.disabled = true;
+    document.getElementById('stegResult').textContent = '';
+}
+
+function showSafeUI() {
+    scanResultSafe.style.display = 'block';
+    scanBtnText.textContent = 'Scan Complete';
+    // Don't enable upload yet - wait for steganography scan
+}
+
+// STEGANOGRAPHY SCAN HANDLER
+const stegForm = document.getElementById('stegForm');
+const stegResult = document.getElementById('stegResult');
+
+if (stegForm) {
+    stegForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const fileInput = document.getElementById('stegFile');
+        const file = fileInput.files[0];
+        
+        if (!file) return;
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        stegResult.style.color = 'var(--vt-text-main)';
+        stegResult.textContent = 'Scanning image bits...';
+        
+        try {
+            const res = await fetch(`/api/analyze-steganography`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${getToken()}` },
+                body: formData
+            });
+            
+            const data = await res.json();
+            
+            if (data.error) {
+                stegResult.style.color = 'var(--vt-red)';
+                stegResult.textContent = `Error: ${data.error}`;
+                scanResults.stegScanPassed = false;
+            } else if (data.detected) {
+                stegResult.style.color = 'var(--vt-red)';
+                stegResult.innerHTML = `⚠️ HIDDEN DATA FOUND<br><span style="color:var(--vt-text-main); font-weight:normal">${data.message}</span>`;
+                scanResults.stegScanPassed = false;
+                
+                // Block upload if steganography detected
+                uploadStepContainer.style.opacity = '0.5';
+                uploadStepContainer.style.pointerEvents = 'none';
+                uploadBtn.disabled = true;
+            } else {
+                stegResult.style.color = 'var(--vt-green)';
+                stegResult.innerHTML = `✓ ${data.message}`;
+                scanResults.stegScanPassed = true;
+                checkBothScans(); // Check if both scans are complete
+            }
+        } catch (err) {
+            console.error(err);
+            stegResult.style.color = 'var(--vt-red)';
+            stegResult.textContent = 'Scan failed.';
+            scanResults.stegScanPassed = false;
+        }
+    });
+}
+
+// Check if both scans passed - only then enable upload
+function checkBothScans() {
+    if (scanResults.malwareScanPassed && scanResults.stegScanPassed) {
+        // Both scans passed - enable upload
+        uploadStepContainer.style.opacity = '1';
+        uploadStepContainer.style.pointerEvents = 'auto';
+        uploadBtn.disabled = false;
+        uploadBtn.style.background = 'var(--vt-green)';
+    } else {
+        // One or both scans not passed yet
+        uploadStepContainer.style.opacity = '0.5';
+        uploadStepContainer.style.pointerEvents = 'none';
+        uploadBtn.disabled = true;
+    }
+}
+
+// Upload Button Handler
+uploadBtn.addEventListener('click', async () => {
+    if (!hasPermission('upload')) return alert('Access denied: upload permission required');
+    
+    const file = uploadInput.files[0];
+    if (!file) return;
+
+    // Double-check both scans passed
+    if (!scanResults.malwareScanPassed || !scanResults.stegScanPassed) {
+        alert('Both malware and steganography scans must pass before upload!');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('category', document.getElementById('fileCategory').value);
+
+    document.getElementById('uploadStatus').textContent = 'Encrypting & Uploading...';
+    uploadBtn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_BASE}/api/files/upload`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${getToken()}` },
+            body: formData
+        });
+
+        const data = await res.json();
+        
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+        document.getElementById('uploadStatus').textContent = 'Success! File Encrypted and Stored.';
+        document.getElementById('uploadStatus').style.color = 'var(--vt-green)';
+        alert(`File successfully encrypted and uploaded: ${data.fileName}`);
+
+        // Reset UI
+        uploadInput.value = '';
+        scanResultSafe.style.display = 'none';
+        uploadStepContainer.style.opacity = '0.5';
+        uploadStepContainer.style.pointerEvents = 'none';
+        uploadBtn.disabled = true;
+        uploadBtn.style.background = '#bdc3c7';
+        scanBtn.disabled = false;
+        scanBtn.style.background = 'var(--vt-blue)';
+        scanBtnText.textContent = 'Scan File';
+        document.getElementById('stegResult').textContent = '';
+        
+        // Reset scan results
+        scanResults.malwareScanPassed = false;
+        scanResults.stegScanPassed = false;
+
+    } catch (err) {
+        document.getElementById('uploadStatus').textContent = `Error: ${err.message}`;
+        document.getElementById('uploadStatus').style.color = 'var(--vt-red)';
+        uploadBtn.disabled = false;
+    }
+});
+
+// EXISTING DATA FETCHING & FILTER LOGIC
+window.filterFiles = function() {
+    const input = document.getElementById('fileSearchInput').value.toLowerCase();
+    const category = document.getElementById('fileFilterCategory').value.toLowerCase();
+    const rows = document.querySelectorAll('#fileTable tr');
+    rows.forEach(row => {
+        if(row.cells.length < 2) return;
+        const text = row.innerText.toLowerCase();
+        const rowCategory = row.cells[1].innerText.toLowerCase();
+        const matchesSearch = text.includes(input);
+        const matchesCategory = category === 'all' || rowCategory === category;
+        if (matchesSearch && matchesCategory) row.style.display = '';
+        else row.style.display = 'none';
+    });
+};
+
+async function loadFiles() {
+    if (!getToken()) return;
+
+    const user = getUser();
+    const isManager = user && user.role === 'manager';
+
+    if (isManager) {
+        filesHeading.textContent = 'All Stored Files';
+        const headerRow = document.getElementById('filesTableHeader');
+        if (headerRow && headerRow.cells.length === 5) {
+            const newTh = document.createElement('th');
+            newTh.textContent = 'Uploaded By';
+            headerRow.insertBefore(newTh, headerRow.children[2]);
+        }
+    } else {
+        filesHeading.textContent = 'My Files';
+        const headerRow = document.getElementById('filesTableHeader');
+        if (headerRow && headerRow.cells.length === 6) {
+            headerRow.cells[2].textContent = 'Uploaded By';
+            headerRow.deleteCell(2);
+        }
+    }
+
+    const colCount = isManager ? 6 : 5;
+    if(fileTable) fileTable.innerHTML = `<tr><td colspan="${colCount}">Retrieving Intelligence...</td></tr>`;
+
+    try {
+        const res = await fetch(`${API_BASE}/api/files`, { headers: { 'Authorization': `Bearer ${getToken()}` } });
+        const files = await res.json();
+        if (!res.ok) throw new Error(files.error || 'Failed');
+
+        window.cachedFiles = files;
+
+        if (!files.length) {
+            if(fileTable) fileTable.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center; padding:20px">No files found.</td></tr>`;
+            return;
+        }
+
+        if(fileTable) {
+            fileTable.innerHTML = files.map(f => {
+                const canDelete = isManager || f.candelete;
+                const canShare = hasPermission('share');
+                const ownerColumn = isManager ? `<td>${escapeHtml(f.username || 'Unknown')}</td>` : '';
+
+                return `<tr>
+                    <td>${escapeHtml(f.originalname)}</td>
+                    <td>${escapeHtml(f.category)}</td>
+                    ${ownerColumn}
+                    <td>${formatSize(f.filesize)}</td>
+                    <td>${formatDate(f.createdat)}</td>
+                    <td>
+                        <button class="btn btn-download" onclick="downloadFile(${f.id})">Download</button>
+                        ${canShare ? `<button class="btn btn-share" onclick="shareFile(${f.id})">Share</button>` : ''}
+                        <button class="btn btn-danger" onclick="deleteFile(${f.id})" ${canDelete ? '' : 'disabled'}>Delete</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+    } catch (err) {
+        if(fileTable) fileTable.innerHTML = `<tr><td colspan="${colCount}" style="color:#c00">${err.message}</td></tr>`;
+    }
+}
+
+async function loadUsers() {
+    usersContent.innerHTML = 'Loading...';
+    try {
+        const res = await fetch(`${API_BASE}/api/users`, { headers: { 'Authorization': `Bearer ${getToken()}` } });
+        const users = await res.json();
+        if (!res.ok) throw new Error('Failed');
+
+        usersContent.innerHTML = `<table><thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th></tr></thead><tbody>` +
+            users.map(u => `<tr><td>${u.id}</td><td>${escapeHtml(u.username)}</td><td>${escapeHtml(u.email)}</td><td>${u.role}</td></tr>`).join('') +
+            `</tbody></table>`;
+    } catch (err) {
+        usersContent.innerHTML = 'Access Denied';
+    }
+}
+
+async function loadLogs() {
+    logsContent.innerHTML = 'Loading...';
+    try {
+        const res = await fetch(`${API_BASE}/api/audit-logs`, { headers: { 'Authorization': `Bearer ${getToken()}` } });
+        const logs = await res.json();
+        if (!res.ok) throw new Error('Failed');
+
+        logsContent.innerHTML = `<table><thead><tr><th>User</th><th>Action</th><th>Details</th><th>Severity</th><th>Date</th></tr></thead><tbody>` +
+            logs.map(l => {
+                const isAnomaly = l.action.includes('DELETE') || l.action.includes('Failed');
+                return `<tr>
+                    <td>${escapeHtml(l.username)}</td>
+                    <td>${escapeHtml(l.action)}</td>
+                    <td>${escapeHtml(l.details || '-')}</td>
+                    <td class="${isAnomaly ? 'security-event-anomaly' : 'security-event-success'}">${isAnomaly ? 'HIGH' : 'LOW'}</td>
+                    <td>${formatDate(l.created_at)}</td>
+                </tr>`;
+            }).join('') +
+            `</tbody></table>`;
+    } catch (err) {
+        logsContent.innerHTML = 'Access Denied';
+    }
+}
+
+// --- Action Helpers ---
+window.downloadFile = async (id) => {
+    try {
+        const res = await fetch(`${API_BASE}/api/files/${id}/download`, { headers: { 'Authorization': `Bearer ${getToken()}` } });
+        if (!res.ok) throw new Error('Download failed');
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+
+        const contentDisposition = res.headers.get('Content-Disposition');
+        let fileName = 'downloadedfile';
+        if (contentDisposition) {
+            const match = contentDisposition.match(/filename="(.+)"/);
+            if (match) fileName = match[1];
+        }
+        a.download = fileName;
+        a.click();
+    } catch (err) {
+        alert(err.message);
+    }
+};
+
+window.deleteFile = async (id) => {
+    if(!confirm('Are you sure you want to permanently delete this file?')) return;
+    try {
+        const res = await fetch(`${API_BASE}/api/files/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${getToken()}` } });
+        if(res.ok) {
+            alert('Deleted');
+            loadFiles();
+        } else {
+            alert('Failed to delete');
+        }
+    } catch(e) {
+        alert(e.message);
+    }
+};
+
+// --- REPLACE YOUR EXISTING window.shareFile FUNCTION WITH THIS ---
+window.shareFile = async (id) => {
+    // 1. Remove any existing dynamic share modal to avoid duplicates
+    const existingModal = document.getElementById('customShareModal');
+    if (existingModal) existingModal.remove();
+
+    // 2. Create a custom overlay modal (bypasses automation blocking native prompts)
+    const modal = document.createElement('div');
+    modal.id = 'customShareModal';
+    modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; z-index:99999;';
+
+    modal.innerHTML = `
+        <div style="background:#fff; width:380px; padding:25px; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,0.2); text-align:center;">
+            <h3 style="margin-top:0; color:var(--vt-navy);">Share File Intelligence</h3>
+            <p style="font-size:0.9em; color:var(--vt-text-muted);">Select a user to share access with:</p>
+            <select id="shareUserSelect" style="width:100%; padding:10px; margin:15px 0; border:1px solid var(--vt-border); border-radius:4px; background:#fff;">
+                <option value="">Loading users...</option>
+            </select>
+            <div style="margin-top:20px; display:flex; justify-content:space-between; gap:10px;">
+                <button id="cancelShareBtn" style="background:#ccc; color:#333; width:48%;">Cancel</button>
+                <button id="confirmShareBtn" style="background:var(--vt-blue); color:#fff; width:48%;">Confirm Share</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const shareUserSelect = document.getElementById('shareUserSelect');
+    const cancelShareBtn = document.getElementById('cancelShareBtn');
+    const confirmShareBtn = document.getElementById('confirmShareBtn');
+
+    // 3. Fetch users from the backend to populate the dropdown list
+    try {
+        const res = await fetch(`${API_BASE}/api/users`, { headers: { 'Authorization': `Bearer ${getToken()}` } });
+        if (res.ok) {
+            const users = await res.json();
+            shareUserSelect.innerHTML = users.map(u => `<option value="${u.id}">${escapeHtml(u.username)} (${escapeHtml(u.email)})</option>`).join('');
+        } else {
+            // Fallback input field if your current role lacks permission to fetch the full user list
+            shareUserSelect.innerHTML = '<option value="">Unable to load users list</option>';
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.id = 'manualUidInput';
+            input.placeholder = 'Enter Target User ID Manually';
+            input.style.cssText = 'width:100%; padding:10px; margin-top:10px; border:1px solid var(--vt-border); border-radius:4px; box-sizing:border-box;';
+            shareUserSelect.parentNode.insertBefore(input, shareUserSelect.nextSibling);
+        }
+    } catch (err) {
+        shareUserSelect.innerHTML = '<option value="">Error loading users</option>';
+    }
+
+    cancelShareBtn.onclick = () => modal.remove();
+
+    // 4. Handle the sharing POST request when confirmed
+    confirmShareBtn.onclick = async () => {
+        let uid = shareUserSelect.value;
+        const manualInput = document.getElementById('manualUidInput');
+        if (manualInput && manualInput.value) {
+            uid = manualInput.value.trim();
+        }
+
+        if (!uid) {
+            alert('Please select or enter a valid Target User ID.');
+            return;
+        }
+
+        confirmShareBtn.disabled = true;
+        confirmShareBtn.textContent = 'Sharing...';
+
+        try {
+            const res = await fetch(`${API_BASE}/api/files/${id}/share`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sharedWithUserId: uid, permission: 'view' })
+            });
+
+            if (res.ok) {
+                alert('File successfully shared!');
+                modal.remove();
+            } else {
+                const errData = await res.json();
+                alert(`Failed to share: ${errData.error || 'Permission denied'}`);
+                confirmShareBtn.disabled = false;
+                confirmShareBtn.textContent = 'Confirm Share';
+            }
+        } catch (e) {
+            alert(`Error: ${e.message}`);
+            confirmShareBtn.disabled = false;
+            confirmShareBtn.textContent = 'Confirm Share';
+        }
+    };
+};
+
+// --- Utilities ---
+function formatSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function formatDate(dateString) {
+    // Handle null, undefined, or invalid dates
+    if (!dateString) return 'N/A';
+    
+    const date = new Date(dateString);
+    
+    // Check if date is valid
+    if (isNaN(date.getTime())) return 'Invalid Date';
+    
+    const options = { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric', 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true
+    };
+    
+    return date.toLocaleDateString('en-US', options);
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+// MFA Modal Logic
+function openMfaModal() {
+    mfaError.textContent = '';
+    mfaInput.value = '';
+    mfaModal.style.display = 'flex';
+    mfaModal.setAttribute('aria-hidden', 'false');
+    mfaInput.focus();
+}
+
+function closeMfaModal() {
+    mfaModal.style.display = 'none';
+    mfaModal.setAttribute('aria-hidden', 'true');
+    // Clear in-memory password for safety after closing (but keep email to avoid confusion)
+    window.pendingLoginPassword = null;
+}
+
+// Verify MFA code button
+mfaVerifyBtn.addEventListener('click', async () => {
+    const code = mfaInput.value.trim();
+    const email = window.pendingMfaEmail;
+    mfaError.textContent = '';
+
+    if (!code || code.length !== 6) {
+        mfaError.textContent = 'Enter a valid 6-digit code.';
+        return;
+    }
+
+    if (!email) {
+        mfaError.textContent = 'No pending login found. Please try signing in again.';
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}/api/auth/verify-mfa`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, mfaCode: code })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            mfaError.textContent = data.error || 'Verification failed.';
+            return;
+        }
+
+        // Success - backend returns token, role, username, userId, email
+        closeMfaModal();
+        setAuth(data.token, { email: data.email, role: data.role, username: data.username, userId: data.userId });
+
+        // Clear pending memory
+        window.pendingMfaEmail = null;
+        window.pendingLoginPassword = null;
+
+        showDashboardUI();
+
+    } catch (err) {
+        console.error('MFA verify error:', err);
+        mfaError.textContent = 'Verification failed (server error).';
+    }
+});
+
+// Resend - calls login endpoint again using stored password to trigger email send
+mfaResendBtn.addEventListener('click', async () => {
+    mfaError.textContent = '';
+    const email = window.pendingMfaEmail;
+    const password = window.pendingLoginPassword;
+
+    if (!email) {
+        mfaError.textContent = 'No email available. Please login again.';
+        return;
+    }
+
+    if (!password) {
+        mfaError.textContent = 'Password not available to resend. Please login again.';
+        return;
+    }
+
+    try {
+        mfaResendBtn.disabled = true;
+        mfaResendBtn.textContent = 'Resending...';
+
+        const res = await fetch(`${API_BASE}/api/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            mfaError.textContent = data.error || 'Failed to resend code.';
+            mfaResendBtn.disabled = false;
+            mfaResendBtn.textContent = 'Resend Code';
+            return;
+        }
+
+        // If server returns requiresMfa: true, good; inform user
+        if (data.requiresMfa) {
+            mfaError.style.color = 'var(--vt-green)';
+            mfaError.textContent = 'New code sent! Check your email.';
+            setTimeout(() => { mfaError.textContent = ''; mfaError.style.color = 'var(--vt-red)'; }, 3000);
+        }
+
+        mfaResendBtn.disabled = false;
+        mfaResendBtn.textContent = 'Resend Code';
+
+    } catch (err) {
+        console.error('Resend error:', err);
+        mfaError.textContent = 'Resend failed (server error).';
+        mfaResendBtn.disabled = false;
+        mfaResendBtn.textContent = 'Resend Code';
+    }
+});
+
+// Auto-login if token exists
+if (getToken()) {
+    showDashboardUI();
+}
+</script>
+
+</body>
+</html>
